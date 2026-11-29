@@ -22,7 +22,50 @@ Note: Your Statping NEXT service should not be running on the same instance you'
 
 ## Still (Mostly) Compatible with `statping-ng`
 
-Most of the [documentation for statping-ng](https://github.com/statping-ng/statping-ng/wiki) still applies fully to Statping NEXT. We've strived not to change too much core functionality or break compatibility in either the backend or the API, though there are changes to support the new features mentioned above. The build process also still works the exact same way, though at this time we are not providing binaries. Use `make binary` to build a Linux binary, or reference the linked Wiki for instructions on how to build for other platforms.
+Most of the [documentation for statping-ng](https://github.com/statping-ng/statping-ng/wiki) still applies fully to Statping NEXT. We've strived not to change too much core functionality or break compatibility in either the backend or the API, though there are changes to support the new features mentioned above. The build process, however, has been simplified: Statping NEXT is released as a container image and a single Linux binary (see below).
+
+## Installation
+
+Each [release](https://github.com/statping-next/statping-next/releases) provides a container image and a static Linux (amd64) binary.
+
+### Container image
+
+Images are published to the GitHub Container Registry as `ghcr.io/statping-next/statping-next`, tagged with the release version (e.g. `1.3`) and `latest`.
+
+```bash
+docker run -d --name statping -p 8080:8080 \
+  -v statping_data:/app -e DB_CONN=sqlite \
+  ghcr.io/statping-next/statping-next:latest
+```
+
+An equivalent [`docker-compose.yml`](docker-compose.yml) is included in this repository.
+
+### Linux binary
+
+The binary is statically linked and has no runtime dependencies. Download it and its checksum from the latest release, verify it, and install it:
+
+```bash
+curl -LO https://github.com/statping-next/statping-next/releases/latest/download/statping-next-linux-amd64
+curl -LO https://github.com/statping-next/statping-next/releases/latest/download/statping-next-linux-amd64.sha256
+sha256sum -c statping-next-linux-amd64.sha256
+sudo install -m 755 statping-next-linux-amd64 /usr/local/bin/statping
+```
+
+Compiling custom themes needs a Sass compiler (`sassc` or `sass`) in your `PATH`, or set its path in the `SASS` environment variable. The container image already includes one.
+
+## Building
+
+Release builds run entirely in containers, so all you need is `make`, `git`, and Docker or Podman:
+
+```bash
+make binary   # build/statping-next-linux-amd64 and its .sha256
+make docker   # container image, tagged with the version from `git describe`
+make help     # all targets
+```
+
+For development without containers you need Go 1.27+ and Node.js 24+ (with `corepack`): `make local` builds `./statping-next` with your local toolchain, and `make frontend-dev` runs the frontend dev server.
+
+Releases are built and published automatically by GitHub Actions when a GitHub Release is published; see [`dev/maintainer-docs.md`](dev/maintainer-docs.md).
 
 ## Screenshots
 
