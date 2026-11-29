@@ -95,7 +95,7 @@ func (d *DbConfig) BackupAssets() error {
 		if err := utils.RenameDirectory(utils.Directory+"/assets", utils.Directory+"/assets_backup"); err != nil {
 			return err
 		}
-		log.Infof("Old assets are now stored in: " + utils.Directory + "/assets_backup")
+		log.Infof("Old assets are now stored in: %s/assets_backup", utils.Directory)
 	}
 	return nil
 }
