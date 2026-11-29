@@ -41,6 +41,7 @@
         </div>
 
                 <FormUser v-if="$store.state.admin" :edit="editChange" :in_user="user"/>
+                <ApiKeys v-if="$store.state.admin && user.id" :user-id="user.id" :title="$t('api_keys_for_user', { username: user.username })"/>
 
     </div>
 </template>
@@ -48,10 +49,11 @@
 <script>
   import Api from "../../API"
   const FormUser = () => import(/* webpackChunkName: "dashboard" */ '@/forms/User')
+  const ApiKeys = () => import(/* webpackChunkName: "dashboard" */ '@/components/Elements/ApiKeys')
 
   export default {
   name: 'DashboardUsers',
-    components: {FormUser},
+    components: {FormUser, ApiKeys},
     data () {
     return {
       edit: false,

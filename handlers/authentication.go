@@ -24,40 +24,40 @@ func hasSetupEnv() bool {
 	return false
 }
 
-// hasAPIQuery checks the `api` query parameter against the API Secret Key
-func hasAPIQuery(r *http.Request) bool {
-	query := r.URL.Query()
-	key := query.Get("api")
-	if key == "" {
-		return false
+// requestApiKey returns the API key sent with a request, either as the `api`
+// query parameter or as an `Authorization: Bearer` header. Session JWTs that
+// the frontend sends in the same header are ignored.
+func requestApiKey(r *http.Request) string {
+	if key := r.URL.Query().Get("api"); key != "" {
+		return key
 	}
-	if subtle.ConstantTimeCompare([]byte(key), []byte(core.App.ApiSecret)) == 1 {
-		return true
+	header := r.Header.Get("Authorization")
+	if header == "" {
+		return ""
 	}
-	// find user with API key
-	user, err := users.FindByAPIKey(key)
-	if err != nil {
-		return false
+	token := strings.TrimSpace(strings.TrimPrefix(header, "Bearer "))
+	if strings.Count(token, ".") == 2 {
+		// JWT session token, handled by getJwtToken
+		return ""
 	}
-	if !user.Admin.Bool {
-		return false
-	}
-	if subtle.ConstantTimeCompare([]byte(key), []byte(user.ApiKey)) == 1 {
-		return true
-	}
-	return false
+	return token
 }
 
-// hasAuthorizationHeader check to see if the Authorization header is the correct API Secret Key
-func hasAuthorizationHeader(r *http.Request) bool {
-	var token string
-	tokens, ok := r.Header["Authorization"]
-	if ok && len(tokens) >= 1 {
-		token = tokens[0]
-		token = strings.TrimPrefix(token, "Bearer ")
-		if subtle.ConstantTimeCompare([]byte(token), []byte(core.App.ApiSecret)) == 1 {
-			return true
-		}
+// apiKeyAuth checks a request's API key against the global API secret and
+// the per-user API keys. ok is true when the key is valid; admin is true when
+// it grants full access (the global secret, or a key owned by an admin).
+func apiKeyAuth(r *http.Request) (admin bool, ok bool) {
+	key := requestApiKey(r)
+	if key == "" {
+		return false, false
 	}
-	return false
+	if core.App != nil && core.App.ApiSecret != "" &&
+		subtle.ConstantTimeCompare([]byte(key), []byte(core.App.ApiSecret)) == 1 {
+		return true, true
+	}
+	user, err := users.AuthenticateApiKey(key)
+	if err != nil {
+		return false, false
+	}
+	return user.Admin.Bool, true
 }

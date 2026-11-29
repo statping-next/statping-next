@@ -169,6 +169,9 @@ func sendJsonAction(obj interface{}, method string, w http.ResponseWriter, r *ht
 	case *users.User:
 		objName = "user"
 		objId = v.Id
+	case *users.ApiKey:
+		objName = "api_key"
+		objId = v.Id
 	case *groups.Group:
 		objName = "group"
 		objId = v.Id

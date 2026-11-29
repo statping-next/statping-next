@@ -13,6 +13,7 @@ var (
 
 func SetDB(database database.Database) {
 	db = database.Model(&User{})
+	keysDb = database.Model(&ApiKey{})
 }
 
 func (u *User) AfterFind() {
@@ -43,12 +44,6 @@ func FindByUsername(username string) (*User, error) {
 	return &user, q.Error()
 }
 
-func FindByAPIKey(key string) (*User, error) {
-	var user User
-	q := db.Where("api_key = ?", key).Find(&user)
-	return &user, q.Error()
-}
-
 func All() []*User {
 	var users []*User
 	db.Find(&users)
@@ -70,7 +65,10 @@ func (u *User) Update() error {
 
 func (u *User) Delete() error {
 	q := db.Delete(u)
-	if db.Error() == nil {
+	if q.Error() == nil {
+		if err := DeleteApiKeysForUser(u.Id); err != nil {
+			log.Errorf("could not revoke API keys of deleted user #%d: %v", u.Id, err)
+		}
 		log.Warnf("User #%d (%s) has been deleted", u.Id, u.Username)
 	}
 	return q.Error()

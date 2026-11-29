@@ -88,10 +88,15 @@
                   this.error = true
               } else if (auth.token) {
                   this.$cookies.set("statping_auth", auth.token)
-                  await this.$store.dispatch('loadAdmin')
                   this.$store.commit('setAdmin', auth.admin)
-                  this.$store.commit('setLoggedIn', true)
-                  this.$router.push('/dashboard/status')
+                  if (auth.admin) {
+                      await this.$store.dispatch('loadAdmin')
+                      this.$store.commit('setLoggedIn', true)
+                      this.$router.push('/dashboard/status')
+                  } else {
+                      // the dashboard is admin-only; other users get their account page
+                      this.$router.push('/account')
+                  }
               }
               this.loading = false
           },

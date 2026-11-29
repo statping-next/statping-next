@@ -128,6 +128,32 @@ class Api {
     return axios.delete('api/users/' + id).then(response => (response.data))
   }
 
+  async me() {
+    return axios.get('api/me').then(response => (response.data))
+  }
+
+  // API keys. userId null/undefined = the logged-in user's own keys
+  // (api/me/keys); otherwise an admin managing that user's keys.
+  apiKeysBase(userId) {
+    return userId ? `api/users/${userId}/keys` : 'api/me/keys'
+  }
+
+  async api_keys(userId) {
+    return axios.get(this.apiKeysBase(userId)).then(response => (response.data))
+  }
+
+  async api_key_create(userId, data) {
+    return axios.post(this.apiKeysBase(userId), data).then(response => (response.data))
+  }
+
+  async api_key_update(userId, key) {
+    return axios.post(`${this.apiKeysBase(userId)}/${key.id}`, {name: key.name, expires_at: key.expires_at}).then(response => (response.data))
+  }
+
+  async api_key_delete(userId, keyId) {
+    return axios.delete(`${this.apiKeysBase(userId)}/${keyId}`).then(response => (response.data))
+  }
+
   async incident_updates(incident) {
     return axios.get('api/incidents/' + incident.id + '/updates').then(response => (response.data))
   }

@@ -175,6 +175,17 @@ func Router() *mux.Router {
 	api.Handle("/api/users/{id}", authenticated(apiUserHandler, false)).Methods("GET")
 	api.Handle("/api/users/{id}", authenticated(apiUserUpdateHandler, false)).Methods("POST")
 	api.Handle("/api/users/{id}", authenticated(apiUserDeleteHandler, false)).Methods("DELETE")
+	api.Handle("/api/users/{id}/keys", adminUserKeys(apiListKeysHandler)).Methods("GET")
+	api.Handle("/api/users/{id}/keys", adminUserKeys(apiCreateKeyHandler)).Methods("POST")
+	api.Handle("/api/users/{id}/keys/{key_id}", adminUserKeys(apiUpdateKeyHandler)).Methods("POST")
+	api.Handle("/api/users/{id}/keys/{key_id}", adminUserKeys(apiDeleteKeyHandler)).Methods("DELETE")
+
+	// LOGGED-IN USER'S OWN ACCOUNT (session only, any user)
+	api.Handle("/api/me", sessionUser(apiMeHandler)).Methods("GET")
+	api.Handle("/api/me/keys", sessionUser(apiListKeysHandler)).Methods("GET")
+	api.Handle("/api/me/keys", sessionUser(apiCreateKeyHandler)).Methods("POST")
+	api.Handle("/api/me/keys/{key_id}", sessionUser(apiUpdateKeyHandler)).Methods("POST")
+	api.Handle("/api/me/keys/{key_id}", sessionUser(apiDeleteKeyHandler)).Methods("DELETE")
 
 	// API NOTIFIER Routes
 	api.Handle("/api/notifiers", authenticated(scoped(apiAllNotifiersHandler).ServeHTTP, false)).Methods("GET")

@@ -37,17 +37,6 @@
                 <input v-model="user.confirm_password" type="password" id="password_confirm" class="form-control" :placeholder="$t('confirm_password')" required>
             </div>
         </div>
-        <div v-if="user.api_key" class="form-group row">
-            <label for="user_key_key" class="col-sm-4 col-form-label">API Key</label>
-            <div class="col-sm-8">
-                <div class="input-group">
-                    <input v-bind:value="user.api_key" type="text" class="form-control" id="user_key_key" readonly>
-                    <div class="input-group-append copy-btn">
-                        <button @click.prevent="copy(user.api_key)" class="btn btn-outline-secondary" type="button">Copy</button>
-                    </div>
-                </div>
-            </div>
-        </div>
         <div class="form-group row">
             <div class="col-sm-12">
                 <LoadButton
@@ -88,7 +77,6 @@
         email: "",
         password: "",
         confirm_password: "",
-        api_key: "",
       }
     }
   },

@@ -5,6 +5,7 @@
     <router-link v-if="admin" to="/dashboard/logs" class="nav-link" :class="{ 'active': isActiveRoute('/dashboard/logs') }" :data-text="$t('logs')">{{ $t('logs') }}</router-link>
     <router-link to="/dashboard/services" class="nav-link" :class="{ 'active': isActiveRoute('/dashboard/services') }" :data-text="$t('services')">{{ $t('services') }}</router-link>
     <router-link v-if="admin" to="/dashboard/users" class="nav-link" :class="{ 'active': isActiveRoute('/dashboard/users') }" :data-text="$t('users')">{{ $t('users') }}</router-link>
+    <router-link v-if="admin" to="/dashboard/api_keys" class="nav-link" :class="{ 'active': isActiveRoute('/dashboard/api_keys') }" :data-text="$t('api_keys')">{{ $t('api_keys') }}</router-link>
     <router-link v-if="admin" to="/dashboard/settings" class="nav-link" :class="{ 'active': isActiveRoute('/dashboard/settings') }" :data-text="$t('settings')">{{ $t('settings') }}</router-link>
   </nav>
 </template>

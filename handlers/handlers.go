@@ -67,10 +67,7 @@ func IsReadAuthenticated(r *http.Request) bool {
 	if ok := hasSetupEnv(); ok {
 		return true
 	}
-	if ok := hasAPIQuery(r); ok {
-		return true
-	}
-	if ok := hasAuthorizationHeader(r); ok {
+	if _, ok := apiKeyAuth(r); ok {
 		return true
 	}
 	_, err := getJwtToken(r)
@@ -86,10 +83,7 @@ func IsFullAuthenticated(r *http.Request) bool {
 	if ok := hasSetupEnv(); ok {
 		return true
 	}
-	if ok := hasAPIQuery(r); ok {
-		return true
-	}
-	if ok := hasAuthorizationHeader(r); ok {
+	if admin, ok := apiKeyAuth(r); ok && admin {
 		return true
 	}
 	claim, err := getJwtToken(r)
@@ -102,11 +96,11 @@ func IsFullAuthenticated(r *http.Request) bool {
 // ScopeName will show private JSON fields in the API.
 // It will return "admin" if request has valid admin authentication.
 func ScopeName(r *http.Request) string {
-	if ok := hasAPIQuery(r); ok {
-		return "admin"
-	}
-	if ok := hasAuthorizationHeader(r); ok {
-		return "admin"
+	if admin, ok := apiKeyAuth(r); ok {
+		if admin {
+			return "admin"
+		}
+		return "user"
 	}
 	claim, err := getJwtToken(r)
 	if err != nil {

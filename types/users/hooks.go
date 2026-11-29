@@ -28,7 +28,6 @@ func (u *User) BeforeCreate() error {
 		return err
 	}
 	u.Password = utils.HashPassword(u.Password)
-	u.ApiKey = utils.NewSHA256Hash()
 	return nil
 }
 

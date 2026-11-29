@@ -16,6 +16,8 @@ const Checkins = () => import(/* webpackChunkName: "dashboard" */ '@/components/
 const Failures = () => import(/* webpackChunkName: "dashboard" */ '@/components/Dashboard/Failures')
 const NotFound = () => import(/* webpackChunkName: "index" */ '@/pages/NotFound')
 const Importer = () => import(/* webpackChunkName: "index" */ '@/components/Dashboard/Importer')
+const Account = () => import(/* webpackChunkName: "index" */ '@/pages/Account')
+const ApiKeys = () => import(/* webpackChunkName: "dashboard" */ '@/components/Elements/ApiKeys')
 
 import VueRouter from "vue-router";
 import Api from "./API";
@@ -168,6 +170,13 @@ const routes = [
           titleKey: 'page_title_help',
         }
     },{
+      path: 'api_keys',
+      component: ApiKeys,
+      meta: {
+        requiresAuth: true,
+        titleKey: 'page_title_api_keys',
+      }
+    },{
       path: 'import',
       component: Importer,
       meta: {
@@ -183,6 +192,34 @@ const routes = [
     meta: {
       titleKey: 'page_title_login',
     }
+  },
+  {
+    // Any logged-in user (admin or not) manages their own account here
+    path: '/account',
+    name: 'Account',
+    component: Account,
+    meta: {
+      titleKey: 'page_title_account',
+    },
+    beforeEnter: async (to, from, next) => {
+      const token = $cookies.get('statping_auth')
+      if (!token) {
+        next('/login')
+        return
+      }
+      try {
+        const jwt = await Api.check_token(token)
+        if (!jwt || jwt.error || !jwt.username) {
+          next('/login')
+          return
+        }
+        store.commit('setAdmin', jwt.admin)
+        next()
+      } catch (e) {
+        console.error(e)
+        next('/login')
+      }
+    },
   },
   { path: '/logout', redirect: '/' },
   {
