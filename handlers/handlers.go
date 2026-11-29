@@ -114,6 +114,10 @@ func ScopeName(r *http.Request) string {
 
 // IsAdmin returns true if the user session is an administrator
 func IsAdmin(r *http.Request) bool {
+	// Admin-owned API keys (and the global secret) are admin, as in IsFullAuthenticated
+	if admin, ok := apiKeyAuth(r); ok && admin {
+		return true
+	}
 	claim, err := getJwtToken(r)
 	if err != nil {
 		return false
@@ -124,6 +128,10 @@ func IsAdmin(r *http.Request) bool {
 // IsUser returns true if the user is registered
 func IsUser(r *http.Request) bool {
 	if ok := hasSetupEnv(); ok {
+		return true
+	}
+	// Any valid API key belongs to a registered user, so it may see private items
+	if _, ok := apiKeyAuth(r); ok {
 		return true
 	}
 	tk, err := getJwtToken(r)

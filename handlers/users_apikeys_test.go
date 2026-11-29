@@ -9,7 +9,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/statping-next/statping-next/types/groups"
 	"github.com/statping-next/statping-next/types/null"
+	"github.com/statping-next/statping-next/types/services"
 	"github.com/statping-next/statping-next/types/users"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -72,6 +74,39 @@ func TestUserApiKeys(t *testing.T) {
 		assert.Equal(t, 200, code)
 		code, _ = doKeyRequest(t, keyReq{method: "GET", url: "/metrics", bearer: "sp_nonsense"})
 		assert.Equal(t, 401, code)
+	})
+
+	t.Run("API keys see private services and groups", func(t *testing.T) {
+		svc := &services.Service{Name: "keys_private_service", Domain: "https://example.com", Type: "http",
+			Method: "GET", ExpectedStatus: 200, Interval: 30, Timeout: 10, Public: null.NewNullBool(false)}
+		require.Nil(t, svc.Create())
+		defer svc.Delete()
+		grp := &groups.Group{Name: "keys_private_group", Public: null.NewNullBool(false)}
+		require.Nil(t, grp.Create())
+		defer grp.Delete()
+
+		soon := time.Now().Add(2 * time.Second)
+		expiredKey, err := users.CreateApiKey(plain.Id, "expiring", &soon)
+		require.Nil(t, err)
+		time.Sleep(2500 * time.Millisecond)
+
+		for _, url := range []string{"/api/services", "/api/groups"} {
+			name := "keys_private_service"
+			if url == "/api/groups" {
+				name = "keys_private_group"
+			}
+			for _, k := range []string{userKey.Key, adminKey.Key} {
+				code, body := doKeyRequest(t, keyReq{method: "GET", url: url, bearer: k})
+				require.Equal(t, 200, code)
+				assert.Contains(t, body, name, url)
+			}
+			for _, k := range []string{"", "sp_nonsense", expiredKey.Key} {
+				code, body := doKeyRequest(t, keyReq{method: "GET", url: url, bearer: k})
+				if code == 200 {
+					assert.NotContains(t, body, name, url+" with key "+k)
+				}
+			}
+		}
 	})
 
 	t.Run("me/keys requires a session, not an API key", func(t *testing.T) {
