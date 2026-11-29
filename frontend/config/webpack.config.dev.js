@@ -1,14 +1,12 @@
 'use strict';
 
 const webpack              = require('webpack');
-const merge                = require('webpack-merge');
+const { merge }            = require('webpack-merge');
 const HtmlPlugin           = require('html-webpack-plugin');
-const FriendlyErrorsPlugin = require('friendly-errors-webpack-plugin');
 const helpers              = require('./helpers');
 const commonConfig         = require('./webpack.config.common');
 const environment          = require('./dev.env');
 const BundleAnalyzerPlugin = require('webpack-bundle-analyzer').BundleAnalyzerPlugin;
-
 
 const webpackConfig = merge(commonConfig, {
   mode: 'development',
@@ -29,13 +27,12 @@ const webpackConfig = merge(commonConfig, {
   },
   plugins: [
     new webpack.EnvironmentPlugin(environment),
-    new webpack.HotModuleReplacementPlugin(),
-    new FriendlyErrorsPlugin(),
     new HtmlPlugin({
-        template: 'public/index.html',
+      template: 'public/index.html',
     }),
     new BundleAnalyzerPlugin({
-      analyzerPort: 9090
+      analyzerPort: 9090,
+      openAnalyzer: false
     })
   ],
   devServer: {
@@ -43,21 +40,17 @@ const webpackConfig = merge(commonConfig, {
     historyApiFallback: true,
     hot: true,
     open: true,
-    overlay: true,
     port: 8888,
-    stats: {
-      normal: true
+    client: {
+      overlay: true
     },
-  proxy: {
-      '/api': {
-          logLevel: 'debug',
-          target: 'http://0.0.0.0:8585'
-      },
-    '/scss': {
-      logLevel: 'debug',
-      target: 'http://0.0.0.0:8585'
-    }
-  }
+    proxy: [
+      {
+        context: [ '/api', '/scss' ],
+        target: 'http://0.0.0.0:8585',
+        logLevel: 'debug'
+      }
+    ]
   }
 });
 

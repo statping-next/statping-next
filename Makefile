@@ -4,7 +4,7 @@ SIGN_KEY=B76D61FAA6DB759466E83D9964B9C6AAE2D55278
 BINARY_NAME=statping
 GOBUILD=go build -a
 GOVERSION=1.17.8
-NODE_VERSION=16.14.0
+NODE_VERSION=24
 XGO=xgo -go $(GOVERSION) --dest=build
 BUILDVERSION=-ldflags "-X main.VERSION=${VERSION} -X main.COMMIT=${COMMIT}"
 GOPATH_BIN=$(shell go env GOPATH)/bin
@@ -73,12 +73,6 @@ test-ci: clean compile test-deps
 	DB_CONN=sqlite go test -v -covermode=count -coverprofile=coverage.out -p=1 ./...
 	goveralls -coverprofile=coverage.out -service=travis-ci -repotoken ${COVERALLS}
 
-cypress: clean
-	echo "Statping Bin: "`which statping`
-	echo "Statping Version: "`statping version`
-	cd frontend && yarn test
-	killall statping
-
 test-api:
 	DB_CONN=sqlite DB_HOST=localhost DB_DATABASE=sqlite DB_PASS=none DB_USER=none statping &
 	sleep 5000 && newman run dev/postman.json -e dev/postman_environment.json --delay-request 500
@@ -98,7 +92,7 @@ protoc:
 	cd types/proto && protoc --gofast_out=plugins=grpc:. statping.proto
 
 yarn-serve:
-	cd frontend && yarn serve
+	cd frontend && corepack yarn dev
 
 yarn-install:
 	cd frontend && rm -rf node_modules && yarn
@@ -143,7 +137,7 @@ frontend-build:
 	@echo "Removing old frontend distributions..."
 	@rm -rf source/dist && rm -rf frontend/dist
 	@echo "yarn install and build static frontend"
-	cd frontend && corepack yarn install --immutable && NODE_OPTIONS=--openssl-legacy-provider corepack yarn build
+	cd frontend && corepack yarn install --immutable && corepack yarn build
 	@cp -r frontend/dist source/
 	@cp -r frontend/src/assets/scss source/dist/
 	@cp frontend/public/robots.txt source/dist/
@@ -258,7 +252,6 @@ clean:
 	@rm -rf utils/{logs,assets,plugins,*.db,config.yml,.sass-cache,*.log}
 	@rm -rf frontend/{logs,plugins,*.db,config.yml,.sass-cache,*.log}
 	@rm -rf dev/{logs,assets,plugins,*.db,config.yml,.sass-cache,*.log,test/app,plugin/*.so}
-	@rm -rf frontend/cypress/videos
 	@rm -f coverage.* sass
 	@rm -rf **/*.db-journal
 	@find . -name "*.out" -type f -delete
@@ -405,8 +398,8 @@ delve:
 check:
 	@echo "Checking the programs required for the build are installed..."
 	@echo "go:     $(shell go version) - $(shell which go)" && go version >/dev/null 2>&1 || (echo "ERROR: go 1.17 is required."; exit 1)
-	@echo "node:   $(shell node --version) - $(shell which node)" && node --version >/dev/null 2>&1 || (echo "ERROR: node 12.x is required."; exit 1)
-	@echo "yarn:   $(shell yarn --version) - $(shell which yarn)" && yarn --version >/dev/null 2>&1 || (echo "ERROR: yarn is required."; exit 1)
+	@echo "node:   $(shell node --version) - $(shell which node)" && node --version >/dev/null 2>&1 || (echo "ERROR: node 20 or newer is required."; exit 1)
+	@echo "yarn:   $(shell cd frontend && corepack yarn --version)" && (cd frontend && corepack yarn --version) >/dev/null 2>&1 || (echo "ERROR: corepack (bundled with node) is required."; exit 1)
 	@echo "All required programs are installed!"
 
 #sentry-release:

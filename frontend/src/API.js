@@ -1,6 +1,19 @@
 import axios from 'axios'
 
-const qs = require('querystring');
+// Form-encodes a flat object the way Node's old 'querystring' module did:
+// null/undefined become empty strings, arrays become repeated keys.
+const qs = {
+  stringify(obj) {
+    const params = new URLSearchParams()
+    for (const [key, value] of Object.entries(obj || {})) {
+      const values = Array.isArray(value) ? value : [value]
+      for (const v of values) {
+        params.append(key, v === null || v === undefined ? '' : String(v))
+      }
+    }
+    return params.toString()
+  }
+}
 axios.defaults.withCredentials = true
 
 const tokenKey = "statping_auth";

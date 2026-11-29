@@ -1,13 +1,18 @@
 'use strict';
 
-const VueLoaderPlugin      = require('vue-loader/lib/plugin');
+const { VueLoaderPlugin }  = require('vue-loader');
 const MiniCSSExtractPlugin = require('mini-css-extract-plugin');
 const helpers              = require('./helpers');
 const isDev                = process.env.NODE_ENV === 'development';
 
+// In development, styles are injected by vue-style-loader, which needs
+// css-loader to emit CommonJS rather than ES modules.
+const cssLoader = { loader: 'css-loader', options: { sourceMap: isDev, esModule: !isDev } };
+const styleLoader = isDev ? 'vue-style-loader' : MiniCSSExtractPlugin.loader;
+
 const webpackConfig = {
   entry: {
-    polyfill: '@babel/polyfill',
+    polyfill: 'core-js/stable',
     main: helpers.root('src', 'main'),
   },
   resolve: {
@@ -23,11 +28,6 @@ const webpackConfig = {
         test: /\.vue$/,
         loader: 'vue-loader',
         include: [ helpers.root('src') ],
-        options: {
-          loaders: {
-            i18n: '@kazupon/vue-i18n-loader'
-          }
-        }
       },
       {
         test: /\.js$/,
@@ -36,35 +36,35 @@ const webpackConfig = {
       },
       {
         test: /\.css$/,
+        use: [ styleLoader, cssLoader ]
+      },
+      {
+        test: /\.s[ac]ss$/,
         use: [
-          isDev ? 'vue-style-loader' : MiniCSSExtractPlugin.loader,
-          { loader: 'css-loader', options: { sourceMap: isDev } },
+          styleLoader,
+          cssLoader,
+          { loader: 'sass-loader', options: {
+            sourceMap: isDev,
+            // The SCSS (also shipped for the theme editor) still uses @import and
+            // the old global colour functions; migrating it is separate work.
+            sassOptions: { silenceDeprecations: [ 'import', 'global-builtin', 'color-functions' ] }
+          } }
         ]
       },
       {
-        test: /\.scss$/,
-        use: [
-          isDev ? 'vue-style-loader' : MiniCSSExtractPlugin.loader,
-          { loader: 'css-loader', options: { sourceMap: isDev } },
-          { loader: 'sass-loader', options: { sourceMap: isDev } }
-        ]
-      },
-      {
-        test: /\.sass$/,
-        use: [
-          isDev ? 'vue-style-loader' : MiniCSSExtractPlugin.loader,
-          { loader: 'css-loader', options: { sourceMap: isDev } },
-          { loader: 'sass-loader', options: { sourceMap: isDev } }
-        ]
-      },
-        {
-            test: /\.(gif|svg|jpg|png)$/,
-            loader: "file-loader",
-        }
+        test: /\.(gif|svg|jpg|png)$/,
+        type: 'asset/resource',
+        generator: { filename: '[hash][ext][query]' }
+      }
     ]
   },
   plugins: [
     new VueLoaderPlugin()
+  ],
+  // vue-loader 15 imports a default export from every <style> block in case
+  // it is a CSS module; plain styles have none, which webpack 5 warns about.
+  ignoreWarnings: [
+    /export 'default' \(imported as 'style\d+'\) was not found/
   ]
 };
 

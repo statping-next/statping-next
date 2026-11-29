@@ -1,12 +1,13 @@
-FROM node:16.14.0-alpine AS frontend
+FROM node:24-alpine AS frontend
 LABEL maintainer="Statping NEXT (https://github.com/statping-next/statping-next)"
 ARG BUILDPLATFORM
 WORKDIR /statping
-COPY ./frontend/package.json .
-COPY ./frontend/yarn.lock .
-RUN yarn install --pure-lockfile --network-timeout 1000000
+# package.json pins Yarn 4 via "packageManager"; corepack provides it
+RUN corepack enable
+COPY ./frontend/package.json ./frontend/yarn.lock ./frontend/.yarnrc.yml ./
+RUN yarn install --immutable
 COPY ./frontend .
-RUN yarn build && yarn cache clean
+RUN yarn build
 
 # Statping Golang BACKEND building from source
 # Creates "/go/bin/statping" and "/usr/local/bin/sass" for copying

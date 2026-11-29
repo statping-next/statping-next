@@ -1,40 +1,35 @@
 'use strict';
 
-const webpack                  = require('webpack');
-const merge                    = require('webpack-merge');
-const HtmlPlugin               = require('html-webpack-plugin');
-const OptimizeCSSAssetsPlugin  = require('optimize-css-assets-webpack-plugin');
-const MiniCSSExtractPlugin     = require('mini-css-extract-plugin');
-const UglifyJSPlugin           = require('uglifyjs-webpack-plugin');
-const CompressionPlugin        = require('compression-webpack-plugin');
-const { CleanWebpackPlugin } = require('clean-webpack-plugin');
-const helpers                  = require('./helpers');
-const commonConfig             = require('./webpack.config.common');
-const isProd                   = process.env.NODE_ENV === 'production';
-const environment              = require('./prod.env');
-const VERSION                   = process.env.VERSION;
+const webpack              = require('webpack');
+const { merge }            = require('webpack-merge');
+const HtmlPlugin           = require('html-webpack-plugin');
+const CssMinimizerPlugin   = require('css-minimizer-webpack-plugin');
+const MiniCSSExtractPlugin = require('mini-css-extract-plugin');
+const CompressionPlugin    = require('compression-webpack-plugin');
+const helpers              = require('./helpers');
+const commonConfig         = require('./webpack.config.common');
+const isProd               = process.env.NODE_ENV === 'production';
+const environment          = require('./prod.env');
 
 const webpackConfig = merge(commonConfig, {
     mode: 'production',
     output: {
         path: helpers.root('dist'),
         publicPath: '',
-        filename: 'js/bundle.js',
+        // same names as the webpack 4 build: runtime in js/bundle.js, the rest js/<name>.chunk.js
+        filename: (pathData) => pathData.chunk.name === 'bundle' ? 'js/bundle.js' : 'js/[name].chunk.js',
         chunkFilename: 'js/[name].chunk.js',
+        clean: true,
     },
     optimization: {
-        runtimeChunk: 'single',
+        runtimeChunk: { name: 'bundle' },
         minimize: true,
         minimizer: [
-            new OptimizeCSSAssetsPlugin({
-                cssProcessorPluginOptions: {
+            '...', // keep webpack's default JS minifier (terser)
+            new CssMinimizerPlugin({
+                minimizerOptions: {
                     preset: [ 'default', { discardComments: { removeAll: true } } ],
                 }
-            }),
-            new UglifyJSPlugin({
-                cache: true,
-                parallel: true,
-                sourceMap: !isProd
             })
         ],
         splitChunks: {
@@ -44,11 +39,14 @@ const webpackConfig = merge(commonConfig, {
             cacheGroups: {
                 vendor: {
                     test: /[\\/]node_modules[\\/]/,
-                    chunks: "all",
-                    name: "vendor",
+                    chunks: 'all',
+                    name: 'vendor',
                     enforce: true
                 },
+                // plain .css imports are collected into css/style.css,
+                // which the Go side copies out for custom themes
                 styles: {
+                    type: 'css/mini-extract',
                     test: /\.css$/,
                     name: 'style',
                     chunks: 'all',
@@ -57,24 +55,22 @@ const webpackConfig = merge(commonConfig, {
             }
         }
     },
+    performance: {
+        hints: false
+    },
     plugins: [
         new webpack.EnvironmentPlugin(environment),
-        new CleanWebpackPlugin(),
-        // new webpack.optimize.LimitChunkCountPlugin({
-        //   maxChunks: 1
-        // }),
         new MiniCSSExtractPlugin({
             filename: 'css/[name].css',
             chunkFilename: 'css/[name].css'
         }),
         new CompressionPlugin({
-            filename: '[path].gz[query]',
+            filename: '[path][base].gz',
             algorithm: 'gzip',
-            test: new RegExp('\\.(js|css)$'),
+            test: /\.(js|css)$/,
             threshold: 10240,
             minRatio: 0.8
         }),
-        // new webpack.HashedModuleIdsPlugin(),
         new HtmlPlugin({
             template: 'public/base.gohtml',
             filename: 'base.gohtml',
