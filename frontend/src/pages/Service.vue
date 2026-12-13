@@ -422,58 +422,12 @@ export default {
       },
       statusDurationText() {
         if (!this.service) return '';
-        const now = Date.now();
-
-        // Helper function to safely parse a date string
-        const parseDate = (dateStr) => {
-          if (!dateStr) return null;
-          if (dateStr === '0001-01-01T00:00:00Z' || dateStr === '' || dateStr === null) {
-            return null;
-          }
-          const date = new Date(dateStr);
-          if (isNaN(date.getTime()) || date.getFullYear() < 1970) {
-            return null;
-          }
-          return date.getTime();
-        };
-
-        if (this.service.online) {
-          // For online services: show "up for" = time since last error/down check
-          const lastError = parseDate(this.service.last_error);
-          if (lastError && lastError > 0) {
-            const upForSeconds = Math.floor((now - lastError) / 1000);
-            if (upForSeconds > 0 && upForSeconds < 315360000) {
-              return this.formatDuration(upForSeconds);
-            }
-          }
-          // If no last_error, use last_success as fallback
-          const lastSuccess = parseDate(this.service.last_success);
-          if (lastSuccess && lastSuccess > 0) {
-            const upForSeconds = Math.floor((now - lastSuccess) / 1000);
-            if (upForSeconds > 0 && upForSeconds < 315360000) {
-              return this.formatDuration(upForSeconds);
-            }
-          }
-          return 'N/A';
-        } else {
-          // For offline services: show "down for" = time since downtime started
-          const downtimeStarted = parseDate(this.service.downtime_started);
-          if (downtimeStarted && downtimeStarted > 0) {
-            const downForSeconds = Math.floor((now - downtimeStarted) / 1000);
-            if (downForSeconds > 0 && downForSeconds < 315360000) {
-              return this.formatDuration(downForSeconds);
-            }
-          }
-          // Fallback to last_success if downtime_started not available
-          const lastSuccess = parseDate(this.service.last_success);
-          if (lastSuccess && lastSuccess > 0) {
-            const downForSeconds = Math.floor((now - lastSuccess) / 1000);
-            if (downForSeconds > 0 && downForSeconds < 315360000) {
-              return this.formatDuration(downForSeconds);
-            }
-          }
-          return 'N/A';
-        }
+        // Online: "up for" = time since the last error
+        // Offline: "down for" = time since the downtime started
+        // Either falls back to last_success if that is not available
+        const since = this.service.online ? this.service.last_error : this.service.downtime_started;
+        const seconds = this.secondsSince(since) ?? this.secondsSince(this.service.last_success);
+        return seconds === null ? 'N/A' : this.formatDuration(seconds);
       },
       statusDurationLabel() {
         if (!this.service) return '';
@@ -481,37 +435,9 @@ export default {
       },
       lastCheckedText() {
         if (!this.service) return 'N/A';
-        const now = Date.now();
-
-        // Helper function to safely parse a date string
-        const parseDate = (dateStr) => {
-          if (!dateStr) return null;
-          if (dateStr === '0001-01-01T00:00:00Z' || dateStr === '' || dateStr === null) {
-            return null;
-          }
-          const date = new Date(dateStr);
-          if (isNaN(date.getTime()) || date.getFullYear() < 1970) {
-            return null;
-          }
-          return date.getTime();
-        };
-
-        const lastCheck = parseDate(this.service.last_check);
-        if (lastCheck && lastCheck > 0) {
-          const diffInSeconds = Math.floor((now - lastCheck) / 1000);
-          if (diffInSeconds > 0 && diffInSeconds < 315360000) {
-            return this.formatDuration(diffInSeconds);
-          }
-        }
-        // Fallback to last_success if last_check is not available
-        const lastSuccess = parseDate(this.service.last_success);
-        if (lastSuccess && lastSuccess > 0) {
-          const diffInSeconds = Math.floor((now - lastSuccess) / 1000);
-          if (diffInSeconds > 0 && diffInSeconds < 315360000) {
-            return this.formatDuration(diffInSeconds);
-          }
-        }
-        return 'Never';
+        // Fall back to last_success if last_check is not available
+        const seconds = this.secondsSince(this.service.last_check) ?? this.secondsSince(this.service.last_success);
+        return seconds === null ? 'Never' : this.formatDuration(seconds);
       },
     },
     created() {

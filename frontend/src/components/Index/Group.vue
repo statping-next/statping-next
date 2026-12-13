@@ -52,89 +52,23 @@ export default {
       return this.$store.getters.servicesInGroup(this.group.id)
     },
     smallText() {
-      const now = Date.now();
       return this.services.reduce((acc, service) => {
-        // Helper function to safely parse a date string
-        const parseDate = (dateStr) => {
-          if (!dateStr) return null;
-          // Handle zero time or invalid dates
-          if (dateStr === '0001-01-01T00:00:00Z' || dateStr === '' || dateStr === null) {
-            return null;
-          }
-          const date = new Date(dateStr);
-          // Check if date is valid (not NaN and not in the year 1)
-          if (isNaN(date.getTime()) || date.getFullYear() < 1970) {
-            return null;
-          }
-          return date.getTime();
-        };
+        // "last checked" = time since the most recent check, regardless of status.
+        // Falls back to last_success if last_check is not available.
+        const checked = this.secondsSince(service.last_check) ?? this.secondsSince(service.last_success);
+        const lastChecked = checked === null
+          ? this.$t('never_checked')
+          : this.$t('last_checked_ago', { duration: this.formatDuration(checked) });
 
-        // Use last_check (actual last check time) instead of last_success (last time it was online)
-        const lastCheck = parseDate(service.last_check);
-        let lastCheckedText = '';
-
-        if (lastCheck && lastCheck > 0) {
-          const diffInSeconds = Math.floor((now - lastCheck) / 1000);
-          // Sanity check: if the difference is more than 10 years, something is wrong
-          if (diffInSeconds > 0 && diffInSeconds < 315360000) {
-            lastCheckedText = this.$t('last_checked_ago', { duration: this.formatDuration(diffInSeconds) });
-          } else {
-            // Fallback to last_success if last_check is invalid
-            const lastSuccess = parseDate(service.last_success);
-            if (lastSuccess && lastSuccess > 0) {
-              const diffInSeconds = Math.floor((now - lastSuccess) / 1000);
-              if (diffInSeconds > 0 && diffInSeconds < 315360000) {
-                lastCheckedText = this.$t('last_checked_ago', { duration: this.formatDuration(diffInSeconds) });
-              } else {
-                lastCheckedText = this.$t('never_checked');
-              }
-            } else {
-              lastCheckedText = this.$t('never_checked');
-            }
-          }
-        } else {
-          // Fallback if last_check is not available
-          const lastSuccess = parseDate(service.last_success);
-          if (lastSuccess && lastSuccess > 0) {
-            const diffInSeconds = Math.floor((now - lastSuccess) / 1000);
-            if (diffInSeconds > 0 && diffInSeconds < 315360000) {
-              lastCheckedText = this.$t('last_checked_ago', { duration: this.formatDuration(diffInSeconds) });
-            } else {
-              lastCheckedText = this.$t('never_checked');
-            }
-          } else {
-            lastCheckedText = this.$t('never_checked');
-          }
-        }
-
-        // For offline services, show "down for" duration before "last checked"
-        // "down for" = time since downtime started (first failure that started the downtime)
-        // "last checked" = time since most recent check (regardless of status)
+        // "down for" = time since the first failure of the current downtime
         // Check if service is offline (handle both boolean false and string "false")
         const isOffline = service.online === false || service.online === 'false' || service.online === 0;
-        const downtimeStarted = parseDate(service.downtime_started);
+        const down = isOffline ? this.secondsSince(service.downtime_started) : null;
+        const downFor = down === null
+          ? ''
+          : this.$t('down_for_duration', { duration: this.formatDuration(down) });
 
-        if (isOffline && downtimeStarted && downtimeStarted > 0) {
-          const downForSeconds = Math.floor((now - downtimeStarted) / 1000);
-          // Sanity check for downForSeconds too
-          if (downForSeconds > 0 && downForSeconds < 315360000) {
-            acc[service.id] = {
-              downFor: this.$t('down_for_duration', { duration: this.formatDuration(downForSeconds) }),
-              lastChecked: lastCheckedText
-            };
-          } else {
-            acc[service.id] = {
-              downFor: '',
-              lastChecked: lastCheckedText
-            };
-          }
-        } else {
-          acc[service.id] = {
-            downFor: '',
-            lastChecked: lastCheckedText
-          };
-        }
-
+        acc[service.id] = { downFor, lastChecked };
         return acc;
       }, {});
     },

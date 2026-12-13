@@ -24,6 +24,17 @@ export default Vue.mixin({
     secondsHumanize(val) {
       return `${val} ${this.$tc('second', val)}`
     },
+    secondsSince(dateStr) {
+      // Whole seconds since a server timestamp, or null if it isn't usable
+      // (missing, Go's zero time, or over 10 years ago). 0 is a valid result.
+      // Timestamps slightly in the future (server clock ahead of the
+      // browser's) count as 0.
+      if (!dateStr) return null;
+      const date = new Date(dateStr);
+      if (isNaN(date.getTime()) || date.getFullYear() < 1970) return null;
+      const seconds = Math.max(0, Math.floor((Date.now() - date.getTime()) / 1000));
+      return seconds < 315360000 ? seconds : null;
+    },
     formatDuration(seconds) {
       // Format duration in seconds to human-readable format
       // Below 300 seconds (5 minutes): show as seconds
