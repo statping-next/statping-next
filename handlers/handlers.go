@@ -134,14 +134,9 @@ func IsUser(r *http.Request) bool {
 	if _, ok := apiKeyAuth(r); ok {
 		return true
 	}
-	tk, err := getJwtToken(r)
-	if err != nil {
-		return false
-	}
-	if err := tk.Valid(); err != nil {
-		return false
-	}
-	return true
+	// getJwtToken rejects expired and tampered tokens
+	_, err := getJwtToken(r)
+	return err == nil
 }
 
 func loadTemplate(w http.ResponseWriter, r *http.Request) (*template.Template, error) {

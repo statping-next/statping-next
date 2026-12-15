@@ -1,7 +1,7 @@
 package handlers
 
 import (
-	"github.com/dgrijalva/jwt-go"
+	"github.com/golang-jwt/jwt/v5"
 	"github.com/pkg/errors"
 	"github.com/statping-next/statping-next/types/users"
 	"net/http"
@@ -12,7 +12,7 @@ type JwtClaim struct {
 	Username string `json:"username"`
 	Admin    bool   `json:"admin"`
 	Scopes   string `json:"scopes"`
-	jwt.StandardClaims
+	jwt.RegisteredClaims
 }
 
 func removeJwtToken(w http.ResponseWriter) {
@@ -31,8 +31,8 @@ func setJwtToken(user *users.User, w http.ResponseWriter) (JwtClaim, string) {
 		Username: user.Username,
 		Admin:    user.Admin.Bool,
 		Scopes:   user.Scopes,
-		StandardClaims: jwt.StandardClaims{
-			ExpiresAt: expirationTime.Unix(),
+		RegisteredClaims: jwt.RegisteredClaims{
+			ExpiresAt: jwt.NewNumericDate(expirationTime),
 		}}
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, jwtClaim)
 	tokenString, err := token.SignedString(jwtKey)
@@ -55,12 +55,9 @@ func parseToken(token string) (JwtClaim, error) {
 	var claims JwtClaim
 	tkn, err := jwt.ParseWithClaims(token, &claims, func(token *jwt.Token) (interface{}, error) {
 		return jwtKey, nil
-	})
+	}, jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}))
 
 	if err != nil {
-		if err == jwt.ErrSignatureInvalid {
-			return JwtClaim{}, err
-		}
 		return JwtClaim{}, err
 	}
 	if !tkn.Valid {

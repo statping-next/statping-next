@@ -3,9 +3,9 @@ package handlers
 import (
 	"crypto/tls"
 	"fmt"
-	"github.com/foomo/simplecert"
-	"github.com/foomo/tlsconfig"
+	"github.com/pkg/errors"
 	"github.com/statping-next/statping-next/utils"
+	"golang.org/x/crypto/acme/autocert"
 	"net/http"
 	"strings"
 )
@@ -22,53 +22,54 @@ func startServer(host string) error {
 	return httpServer.ListenAndServe()
 }
 
-func letsEncryptCert() (*tls.Config, error) {
-	if !utils.FolderExists(utils.Directory + "/certs") {
-		if err := utils.CreateDirectory(utils.Directory + "/certs"); err != nil {
-			return nil, err
+// letsEncryptManager requests and renews certificates from Let's Encrypt for the
+// domains in LETSENCRYPT_HOST. A certificate is requested on the first HTTPS
+// visit to a domain, then kept in the "certs" directory and renewed
+// automatically without a restart.
+func letsEncryptManager() (*autocert.Manager, error) {
+	var domains []string
+	for _, d := range strings.Split(utils.Params.GetString("LETSENCRYPT_HOST"), ",") {
+		if d = strings.TrimSpace(d); d != "" {
+			domains = append(domains, d)
 		}
 	}
-
-	cfg := simplecert.Default
-	cfg.Domains = strings.Split(utils.Params.GetString("LETSENCRYPT_HOST"), ",")
-	cfg.CacheDir = utils.Directory + "/certs"
-	cfg.SSLEmail = utils.Params.GetString("LETSENCRYPT_EMAIL")
-	cfg.Local = utils.Params.GetBool("LETSENCRYPT_LOCAL")
-	cfg.WillRenewCertificate = func() {
-		log.Infoln("LetsEncrypt renewing SSL Certificate for: ", utils.Params.GetString("LETSENCRYPT_HOST"))
-	}
-	cfg.DidRenewCertificate = func() {
-		log.Infoln("LetsEncrypt renewed SSL Certificate for: ", utils.Params.GetString("LETSENCRYPT_HOST"))
-		StopHTTPServer(nil)
-		if err := RunHTTPServer(); err != nil {
-			log.Errorln(err)
-		}
-	}
-	cfg.FailedToRenewCertificate = func(err error) {
-		log.Errorln(err)
-	}
-	certReloader, err := simplecert.Init(cfg, func() {
-		StopHTTPServer(nil)
-	})
-	if err != nil {
-		log.Fatal("simplecert init failed: ", err)
-		return nil, err
+	if len(domains) == 0 {
+		return nil, errors.New("LETSENCRYPT_ENABLE is set but LETSENCRYPT_HOST is empty")
 	}
 
-	tlsconf := tlsconfig.NewServerTLSConfig(tlsconfig.TLSModeServerStrict)
-	tlsconf.GetCertificate = certReloader.GetCertificateFunc()
-
-	return tlsconf, nil
+	return &autocert.Manager{
+		Prompt:     autocert.AcceptTOS,
+		Cache:      autocert.DirCache(utils.Directory + "/certs"),
+		HostPolicy: autocert.HostWhitelist(domains...),
+		Email:      utils.Params.GetString("LETSENCRYPT_EMAIL"),
+	}, nil
 }
 
 func startLetsEncryptServer(ip string) error {
-	log.Infoln("Starting LetEncrypt redirect server on port 80")
-	go http.ListenAndServe(":80", http.HandlerFunc(simplecert.Redirect))
+	if utils.Params.GetBool("LETSENCRYPT_LOCAL") {
+		return errors.New("LETSENCRYPT_LOCAL is no longer supported, use server.crt and server.key for a local certificate")
+	}
 
-	cfg, err := letsEncryptCert()
+	manager, err := letsEncryptManager()
 	if err != nil {
 		return err
 	}
+
+	// Port 80 answers Let's Encrypt's checks and redirects the rest to HTTPS
+	log.Infoln("Starting LetsEncrypt redirect server on port 80")
+	go func() {
+		redirect := &http.Server{
+			Addr:         fmt.Sprintf("%v:%v", ip, 80),
+			Handler:      manager.HTTPHandler(nil),
+			WriteTimeout: timeout,
+			ReadTimeout:  timeout,
+			IdleTimeout:  timeout,
+		}
+		log.Errorln("LetsEncrypt redirect server stopped: ", redirect.ListenAndServe())
+	}()
+
+	cfg := manager.TLSConfig()
+	cfg.MinVersion = tls.VersionTLS12
 
 	srv := &http.Server{
 		Addr:         fmt.Sprintf("%v:%v", ip, 443),

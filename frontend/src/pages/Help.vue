@@ -412,8 +412,7 @@ services:
 <p>With LetsEncrypt enabled, Statping will run through the SSL process and create the SSL certs in the <code>certs</code> folder. Read more about the SSL Process on the <a href="https://github.com/statping-ng/statping-ng/wiki/SSL" target="_blank">SSL Wiki</a>.
 - <code>LETSENCRYPT_ENABLE</code>        - Set to <strong>true</strong> to have LetsEncrypt enabled. (defaults to false)
 - <code>LETSENCRYPT_HOST</code>          - Domain to generate SSL certificate
-- <code>LETSENCRYPT_EMAIL</code>         - Email address that gets sent with the LetsEncrypt Request
-- <code>LETSENCRYPT_LOCAL</code>         - Set for LetsEncrypt testing</p>
+- <code>LETSENCRYPT_EMAIL</code>         - Email address that gets sent with the LetsEncrypt Request</p>
 
 <h3>Database</h3>
 
