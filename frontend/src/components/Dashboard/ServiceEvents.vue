@@ -62,7 +62,7 @@ name: "ServiceEvents",
       return this.$store.getters.serviceMessages(this.service.id)
     },
     success_event() {
-      if (this.service.online && this.service.messages.length === 0) {
+      if (this.service.online && !(this.service.messages || []).length) {
         return true
       }
       return false

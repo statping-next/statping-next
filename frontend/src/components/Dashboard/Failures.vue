@@ -156,11 +156,10 @@ export default {
           }
           return sorted
         },
-        pages() {
-          return Math.floor(this.total / this.limit)
-        },
+        // The API doesn't report a total, so number the pages seen so far,
+        // plus the next one when this page is full
         maxPages() {
-          return Math.floor(this.total / this.limit)
+          return this.page + (this.fails.length >= this.limit ? 1 : 0)
         }
       },
       async created() {

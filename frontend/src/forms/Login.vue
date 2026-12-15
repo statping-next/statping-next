@@ -4,13 +4,13 @@
         <div class="form-group row">
             <label for="username" class="col-4 col-form-label">{{$t('username')}}</label>
             <div class="col-8">
-                <input @keyup="checkForm" @change="checkForm" type="text" v-model="username" autocomplete="username" name="username" class="form-control" id="username" :placeholder="$t('admin_placeholder')" autocorrect="off" autocapitalize="none">
+                <input type="text" v-model="username" autocomplete="username" name="username" class="form-control" id="username" :placeholder="$t('admin_placeholder')" autocorrect="off" autocapitalize="none">
             </div>
         </div>
         <div class="form-group row">
             <label for="password" class="col-4 col-form-label">{{$t('password')}}</label>
             <div class="col-8">
-                <input @keyup="checkForm" @change="checkForm" type="password" v-model="password" autocomplete="current-password" name="password" class="form-control" id="password" :placeholder="$t('password_mask_placeholder')">
+                <input type="password" v-model="password" autocomplete="current-password" name="password" class="form-control" id="password" :placeholder="$t('password_mask_placeholder')">
             </div>
         </div>
         <div class="form-group row">
@@ -55,6 +55,10 @@
         },
         oauth() {
           return this.$store.getters.oauth
+        },
+        // Follows the fields directly, so pasted and autofilled logins work too
+        disabled() {
+          return !this.username || !this.password
         }
       },
       data() {
@@ -64,7 +68,6 @@
             auth: {},
             loading: false,
             error: false,
-            disabled: true,
             google_scope: "https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fuserinfo.profile+https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fuserinfo.email",
             slack_scope: "identity.email,identity.basic"
           }
@@ -73,13 +76,6 @@
       this.$cookies.remove("statping_auth")
     },
     methods: {
-          checkForm() {
-              if (!this.username || !this.password) {
-                  this.disabled = true
-              } else {
-                  this.disabled = false
-              }
-          },
           async login() {
               this.loading = true
               this.error = false
