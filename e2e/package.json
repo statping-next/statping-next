@@ -1,0 +1,12 @@
+{
+  "name": "statping-e2e",
+  "private": true,
+  "packageManager": "yarn@4.5.3",
+  "scripts": {
+    "test": "playwright test",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0"
+  }
+}

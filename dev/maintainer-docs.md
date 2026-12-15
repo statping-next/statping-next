@@ -22,6 +22,9 @@ workflows. The Go stage then builds under emulation for that platform.
 * `build.yml` runs on every push to `master` and on every pull request. It
   builds the binary and the image without publishing anything, and keeps the
   binary (with its `.sha256`) as a downloadable workflow artifact.
+* `build.yml` also runs the browser tests in `e2e/` against the binary it
+  just built. On failure, the Playwright report (with screenshots and
+  traces) is kept as the `playwright-report` workflow artifact.
 * `release.yml` runs when a GitHub Release is **published**. It builds from the
   release's tag and:
   * pushes `ghcr.io/statping-next/statping-next:<version>`, plus `:latest` if

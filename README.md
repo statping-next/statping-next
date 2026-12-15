@@ -65,6 +65,15 @@ make help     # all targets
 
 For development without containers you need Go 1.27+ and Node.js 24+ (with `corepack`): `make local` builds `./statping-next` with your local toolchain, and `make frontend-dev` runs the frontend dev server.
 
+## Testing
+
+```bash
+make test     # Go tests against SQLite
+make e2e      # browser tests (needs Node.js 24+)
+```
+
+The browser tests in [`e2e/`](e2e/) use [Playwright](https://playwright.dev) to drive a real Chromium against a real Statping server: `make e2e` builds the release binary, starts it on `127.0.0.1` with a fresh SQLite database and sample data, and runs every page and the main admin tasks (services, groups, users, announcements, incidents, API keys, settings and the theme editor). Nothing is mocked, and a test fails on any JavaScript error, console error or failed API request. To re-run them against an existing binary, use `cd e2e && yarn test` (set `STATPING_BIN` to test a different binary); `yarn report` opens the last HTML report.
+
 Releases are built and published automatically by GitHub Actions when a GitHub Release is published; see [`dev/maintainer-docs.md`](dev/maintainer-docs.md).
 
 ## Screenshots

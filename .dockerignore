@@ -16,3 +16,4 @@ frontend/.yarn/install-state.gz
 **/*.db-journal
 **/config.yml
 **/logs
+e2e

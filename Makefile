@@ -22,7 +22,7 @@ LDFLAGS    = -X main.VERSION=$(VERSION) -X main.COMMIT=$(COMMIT)
 RICE       = go run github.com/GeertJohan/go.rice/rice@v1.0.3
 
 .DEFAULT_GOAL := help
-.PHONY: help all binary docker frontend local test frontend-dev clean
+.PHONY: help all binary docker frontend local test e2e frontend-dev clean
 
 help: ## Show this help
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-14s %s\n", $$1, $$2}'
@@ -52,6 +52,9 @@ local: frontend ## Build ./statping-next with the local Go toolchain (developmen
 
 test: ## Run the Go tests against SQLite
 	DB_CONN=sqlite go test -p=1 ./...
+
+e2e: binary ## Run the browser tests against a freshly built binary
+	cd e2e && corepack yarn install --immutable && corepack yarn playwright install chromium && corepack yarn test
 
 frontend-dev: ## Run the frontend dev server on :8888 (API proxied to :8585)
 	cd frontend && corepack yarn install --immutable && corepack yarn dev
