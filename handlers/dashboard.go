@@ -142,13 +142,12 @@ func apiThemeCreateHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	utils.Log.Infof("creating assets in folder: %s/%s", dir, "assets")
 	if err := source.CreateAllAssets(dir); err != nil {
+		// Usually SASS is not installed: fall back to the pre-built stylesheet
+		log.Warnln(fmt.Sprintf("creating assets: %v; using the pre-built style.css", err))
 		if err := source.CopyToPublic(source.TmplBox, "css", "style.css"); err != nil {
 			log.Errorln(err)
 			sendErrorJson(err, w, r)
 			return
-		} else {
-			log.Errorln(err)
-			sendErrorJson(err, w, r)
 		}
 	}
 	resetRouter()

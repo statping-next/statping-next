@@ -110,6 +110,11 @@ func UsingAssets(folder string) bool {
 // SaveAsset will save an asset to the '/assets/' folder.
 func SaveAsset(data []byte, path string) error {
 	path = filepath.Join(utils.Directory, "assets", path)
+	// Assets can be in sub-folders (img/, css/...) that may not exist yet
+	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+		log.Errorln(fmt.Sprintf("Failed to create folder for %v, %v", path, err))
+		return err
+	}
 	err := utils.SaveFile(path, data)
 	if err != nil {
 		log.Errorln(fmt.Sprintf("Failed to save %v, %v", path, err))
@@ -207,7 +212,7 @@ func CopyToPublic(box *rice.Box, path, file string) error {
 		assetPath = fmt.Sprintf("%v/assets/%v", utils.Directory, file)
 	}
 	log.Infoln(fmt.Sprintf("Copying %v to %v", file, assetPath))
-	base, err := box.String(file)
+	base, err := box.String(filepath.Join(path, file))
 	if err != nil {
 		log.Errorln(fmt.Sprintf("Failed to copy %v to %v, %v.", file, assetPath, err))
 		return err
